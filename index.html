@@ -211,6 +211,7 @@ function jobs(q,stock){const a=[];
   if(store.get("pex",""))a.push({s:"pexels",q:stock||q,p:0});
   a.push({s:"commons",q,p:0});return a}
 function themeJobs(t){const a=[],n=Math.max(t.c.length,t.s.length);
+  if(t===THEMES[0]&&store.get("pix",""))return t.s.map(q=>({s:"pixabay",q,p:0})); // nümunə üslubu yalnız Pixabay-dan
   for(let i=0;i<n;i++){if(t.s[i])a.push(...jobs("",t.s[i]).filter(j=>j.s!=="commons"));if(t.c[i])a.push({s:"commons",q:t.c[i],p:0})}return a}
 const textJobs=q=>[...jobs(`${U} ${q}`,q),{s:"commons",q:`${F} ${q}`,p:0},{s:"commons",q:`${Q} ${q}`,p:0},{s:"commons",q:`${G} ${q}`,p:0},{s:"commons",q:`${q} photograph`,p:0},...(q.includes(" ")?q.split(" ").flatMap(w=>[{s:"commons",q:`${U} ${w}`,p:0},{s:"commons",q:`${F} ${w}`,p:0}]):[])];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[a[i],a[k]]=[a[k],a[i]]}return a};
