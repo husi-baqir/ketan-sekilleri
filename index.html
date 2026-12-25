@@ -63,6 +63,7 @@ dialog::backdrop{background:#111513d9}
 #keys h2{font:600 26px var(--serif);margin:0 0 8px}
 #keys label{display:grid;gap:4px;margin:18px 0 4px}
 .acts{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+@media(min-width:761px){.row{flex-wrap:wrap}.bar{position:static}}
 @media(max-width:760px){.view{grid-template-columns:1fr}.stage img{max-height:55vh}.grid{gap:16px}.meta{flex-wrap:wrap}.bar{position:static}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -130,6 +131,8 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem("ketan."+k))??d
 const U='hastemplate:Unsplash',Q='hastemplate:"Quality image"',F='hastemplate:Assessments',G='hastemplate:Google_Art_Project';
 const mix=(...w)=>w.flatMap(x=>[`${U} ${x}`,`${F} ${x}`,`${Q} ${x}`]);
 const THEMES=[
+ {n:"Tüllü və atlı qadınlar",c:["woman veil painting","Godward painting woman","princess painting","Edmund Blair Leighton painting","Sophie Anderson painting","Winterhalter portrait lady","Vigée Le Brun portrait","Waterhouse painting woman","lady white horse painting","Rossetti painting","Klimt portrait","Alma-Tadema painting","Arthur Hughes painting","Mucha poster woman"],
+  s:["woman gold veil","fantasy woman horse","woman flowing fabric","woman white horse","fantasy woman","golden woman art","elegant woman fabric","princess horse","woman veil portrait","ethereal woman","face sculpture relief","fantasy queen","woman silk dress art","goddess gold","abstract face art","fairy tale woman"]},
  {n:"Hamısı",c:[U,F,U,G,Q],s:["fantasy woman","canvas art","white horse","gold art"]},
  {n:"Qadın",c:[`${U} woman`,`${U} girl`,`${F} woman portrait`,`${U} portrait`,`${Q} woman dress`,`${U} fashion`,`${G} portrait lady`,`${Q} woman traditional`],s:["woman gold veil","fantasy woman","elegant woman dress","woman silk portrait","woman black and white portrait"]},
  {n:"Qadın və at",c:[`${Q} horse rider woman`,`${U} horse`,`${F} horse`,`${Q} horsewoman`,`${Q} horse riding`],s:["woman white horse","fantasy woman horse","girl horse dress"]},
@@ -155,6 +158,19 @@ function toEn(q){return q.toLocaleLowerCase("tr").replace(/[.,;:!?]/g," ").split
 
 const S={tab:"find",theme:0,text:"",gen:0,queue:[],seen:new Set(),busy:false,done:false,errs:[],cur:null};
 let favs=store.get("favs",[]).filter(x=>!x.gen);
+
+/* 18+ filtri, ikinci mərhələ: şəklin özünə baxan model (NSFWJS, MIT), brauzerin içində işləyir */
+const js=u=>new Promise((ok,no)=>{const e=document.createElement("script");e.src="https://cdn.jsdelivr.net/npm/"+u;e.onload=ok;e.onerror=()=>no(new Error("filtr yüklənmədi"));document.head.append(e)});
+const guard=(async()=>{await js("@tensorflow/tfjs@4.22.0/dist/tf.min.js");
+  await js("nsfwjs@4.3.0/dist/models/mobilenet_v2/model.min.js");await js("nsfwjs@4.3.0/dist/models/mobilenet_v2/group1-shard1of1.min.js");
+  await js("nsfwjs@4.3.0/dist/browser/nsfwjs.min.js");return nsfwjs.load("MobileNetV2")})();guard.catch(()=>{});
+const loadImg=u=>new Promise((ok,no)=>{const i=new Image;i.crossOrigin="anonymous";const t=setTimeout(()=>no(new Error("vaxt")),20000);i.onload=()=>{clearTimeout(t);ok(i)};i.onerror=()=>{clearTimeout(t);no(new Error("şəkil"))};i.src=u});
+const scores=async i=>Object.fromEntries((await(await guard).classify(i)).map(p=>[p.className,p.probability]));
+const badPic=p=>p.Porn+p.Hentai>.3||p.Sexy>.45||p.Porn+p.Hentai+p.Sexy>.5;
+let line=Promise.resolve();
+async function clean(it){let i;
+  try{i=await loadImg(it.thumb)}catch{return it.src!=="Wikimedia"} // Pixabay və Pexels öz təhlükəsiz axtarışı ilə gəlir
+  const job=line.then(()=>scores(i));line=job.catch(()=>{});return !badPic(await job)}
 
 /* ---------- mənbələr ---------- */
 const plain=h=>new DOMParser().parseFromString(h||"","text/html").body.textContent.trim().replace(/\s+/g," ");
@@ -207,7 +223,7 @@ function add(it){
   const c=cols.reduce((a,b)=>b.hh<a.hh?b:a);c.hh+=it.h/it.w+.22;
   const d=document.createElement("div");d.className="pic";
   const b=document.createElement("button");b.className="open";b.style.aspectRatio=it.w+"/"+it.h;b.setAttribute("aria-label",it.title);
-  const im=new Image;im.loading="lazy";im.alt=it.title;im.src=it.thumb;im.onerror=()=>{d.remove()};b.append(im);b.onclick=()=>show(it);
+  const im=new Image;im.loading="lazy";if(it.src==="Wikimedia")im.crossOrigin="anonymous";im.alt=it.title;im.src=it.thumb;im.onerror=()=>{d.remove()};b.append(im);b.onclick=()=>show(it);
   const m=document.createElement("div");m.className="meta";const s=document.createElement("span");
   s.textContent=`${it.w}×${it.h} · ${it.src}`;
   const f=document.createElement("button");f.className="fav";f.dataset.id=it.id;f.onclick=()=>toggleFav(it);const dl=document.createElement(it.full?"button":"a");dl.className="get";dl.textContent="Yüklə";dl.setAttribute("aria-label","Yüklə: "+it.title);
@@ -233,10 +249,11 @@ const hidden=new Set(store.get("hide",[]));
 async function count(){const el=$("count"),g=S.gen;el.textContent="";if(S.tab!=="find")return;
   const qs=[...new Set(S.queue.filter(j=>j.s==="commons").map(j=>j.q))],[l,m]=minSide(),o=$("ori").value,n=Math.round(m*.85)-1;
   const dim=o==="v"?`filew:>${n} fileh:>${l-1}`:o==="h"?`filew:>${l-1} fileh:>${n}`:`filew:>${n} fileh:>${n}`;let sum=0;
-  for(const q of qs.slice(0,6)){try{const j=await getJ("https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",format:"json",origin:"*",list:"search",srnamespace:"6",srlimit:"1",srinfo:"totalhits",srsearch:`${q} ${NEG} filetype:bitmap ${dim}`}));sum+=j.query?.searchinfo?.totalhits||0}catch{}if(g!==S.gen)return}
-  if(sum)el.textContent=`Bu bölmədə təxminən ${sum.toLocaleString("az")} şəkil var. Bitəndə digər mövzular davam edir.`}
+  const ns=await Promise.all(qs.slice(0,8).map(q=>getJ("https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",format:"json",origin:"*",list:"search",srnamespace:"6",srlimit:"1",srinfo:"totalhits",srsearch:`${q} ${NEG} filetype:bitmap ${dim}`})).then(j=>j.query?.searchinfo?.totalhits||0).catch(()=>0)));
+  if(g!==S.gen)return;sum=ns.reduce((a,b)=>a+b,0);
+  if(sum)el.textContent=`Bu bölmədə təxminən ${sum.toLocaleString("tr")} şəkil var. Bitəndə digər mövzular davam edir.`}
 function tip(){const t=$("tip"),need=S.tab==="find"&&!store.get("pix","");t.hidden=!need;if(!need)return;
-  t.replaceChildren("Göndərdiyin nümunələr kimi fantastik qadın, at və qızılı rəsmlər Pixabay-dadır. Onları da görmək üçün ");
+  t.replaceChildren("Fantastik qadın, at və qızılı rəqəmsal rəsmləri Pixabay-da da axtarmaq üçün ");
   const b=document.createElement("button");b.textContent="pulsuz Pixabay açarı əlavə et";b.onclick=openKeys;t.append(b,".")}
 const near=()=>$("status").getBoundingClientRect().top<innerHeight+1100;
 async function more(){
@@ -251,17 +268,19 @@ async function more(){
       $("status").textContent="Şəkillər gəlir…";
       const batch=S.queue.splice(0,Math.min(3,S.queue.length));
       const rs=await Promise.allSettled(batch.map(j=>SRC[j.s](j.q,j.p)));if(g!==S.gen)return;
-      let n=0;const lists=[];
+      let n=0;const lists=[],pick=[];
       rs.forEach((r,i)=>{if(r.status==="rejected"){S.errs.push({s:batch[i].s,e:r.reason});return}
         if(r.value.more)S.queue.push({...batch[i],p:batch[i].p+1});
         lists.push(r.value.items.filter(x=>good(x.w,x.h)&&!S.seen.has(x.id)&&!hidden.has(x.id)))});
-      for(let k=0;lists.some(l=>k<l.length);k++)for(const l of lists)if(l[k]&&!S.seen.has(l[k].id)){S.seen.add(l[k].id);add(l[k]);n++}
+      for(let k=0;lists.some(l=>k<l.length);k++)for(const l of lists)if(l[k]&&!S.seen.has(l[k].id)){S.seen.add(l[k].id);pick.push(l[k])}
+      await guard.catch(()=>{throw new Error("18+ filtri yüklənmədi. Səhifəni yenilə.")});
+      for(let k=0;k<pick.length;k+=10){const part=pick.slice(k,k+10),ok=await Promise.all(part.map(x=>clean(x).catch(()=>false)));if(g!==S.gen)return;part.forEach((x,m)=>{if(ok[m]){add(x);n++}})}
       empty=n?0:empty+1;if(rs.every(r=>r.status==="rejected")||empty>5)break;
       await new Promise(r=>setTimeout(r,250));
     }
     if(g===S.gen)finish()
    }
-  }catch(e){console.error(e);if(g===S.gen)$("status").textContent="Nəsə alınmadı: "+e.message}
+  }catch(e){console.error(e);if(g===S.gen)$("status").textContent=e.message}
   finally{if(g===S.gen)S.busy=false}}
 function finish(){const st=$("status");st.replaceChildren();if(!near())return;
   const bad=S.errs.find(x=>x.s!=="commons"&&[400,401,403].includes(x.e.status));
