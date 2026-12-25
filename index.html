@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kətan Şəkilləri: 4K çap üçün tablolar</title>
+<title>Kətan Şəkilləri: 4K çap üçün</title>
 <meta name="description" content="Kətan üzərində çap üçün yüksək keyfiyyətli 4K şəkillər">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wght@400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -70,10 +70,9 @@ dialog::backdrop{background:#111513d9}
 <body>
 <header>
   <h1>Kətan Şəkilləri</h1>
-  <p class="sub">Kətan üzərində çap üçün 4K və daha böyük tablolar. Aşağı endikcə yeniləri gəlir.</p>
+  <p class="sub">Kətan üzərində çap üçün 4K və daha böyük şəkillər. Aşağı endikcə yeniləri gəlir.</p>
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="find" aria-selected="true">Şəkil tap</button>
-    <button role="tab" data-tab="make" aria-selected="false">Sonsuz abstrakt</button>
     <button role="tab" data-tab="fav" aria-selected="false">Seçdiklərim <span id="favn"></span></button>
   </div>
 </header>
@@ -87,13 +86,9 @@ dialog::backdrop{background:#111513d9}
       <button class="chip" id="keybtn">Mənbələr</button>
     </div>
   </div>
-  <div id="makebar" hidden>
-    <div class="row" id="styles"></div>
-    <div class="row" id="pals"></div>
-    <div class="opts"><select id="ratio" aria-label="Nisbət"><option value="0.5">1:2 (50×100)</option><option value="0.6667">2:3 (60×90)</option><option value="0.75">3:4 (60×80)</option><option value="1">1:1 (80×80)</option><option value="2">2:1 (100×50)</option></select></div>
-  </div>
 </div>
 <main>
+  <p id="count" class="small"></p>
   <p class="tip" id="tip" hidden></p>
   <div class="grid" id="grid"></div>
   <div id="status" role="status"></div>
@@ -106,18 +101,18 @@ dialog::backdrop{background:#111513d9}
     <p id="dim"></p>
     <label>Kətanın ölçüsü<select id="cm"></select></label>
     <p class="q" id="verdict"></p>
-    <label id="outl">Faylın ölçüsü<select id="out"><option value="3840">4K</option><option value="7680">8K</option></select></label>
     <button class="btn" id="dl">Yüklə</button>
     <a class="btn alt" id="src" target="_blank" rel="noopener">Mənbədə aç</a>
     <button class="btn alt" id="dfav">Seçdiklərimə əlavə et</button>
     <p class="small" id="lic"></p>
     <p class="small" id="msg" role="status"></p>
+    <button class="btn alt" id="hide">Bu şəkli bir daha göstərmə</button>
     <button class="btn alt" id="close">Bağla</button>
   </div></div></dialog>
 
 <dialog id="keys">
   <h2>Mənbələr</h2>
-  <p>Wikimedia Commons açarsız işləyir: muzey tabloları və fotolar. Aşağıdakı iki sayt da pulsuzdur, sadəcə hesab açıb açarı bura yapışdır. Açar yalnız sənin brauzerində qalır.</p>
+  <p>Unsplash fotoları, muzey tabloları və seçilmiş fotolar Wikimedia Commons üzərindən açarsız gəlir. Aşağıdakı iki sayt da pulsuzdur, sadəcə hesab açıb açarı bura yapışdır. Açar yalnız sənin brauzerində qalır.</p>
   <label>Pixabay açarı: fantastik qadınlar, atlar, rəqəmsal rəsmlər<input type="text" id="kpix" autocomplete="off" spellcheck="false"></label>
   <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">Pixabay açarını al</a>
   <label>Pexels açarı: tüllü və sənətli studiya fotoları<input type="text" id="kpex" autocomplete="off" spellcheck="false"></label>
@@ -130,26 +125,36 @@ dialog::backdrop{background:#111513d9}
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem("ketan."+k))??d}catch{return d}},set(k,v){try{localStorage.setItem("ketan."+k,JSON.stringify(v))}catch{}}};
 
-/* c: Wikimedia (muzey dili), s: Pixabay/Pexels (stok dili) */
+/* c: Wikimedia sorğuları, s: Pixabay/Pexels sorğuları.
+   U: Unsplash fotoları, Q: keyfiyyətli şəkillər, F: seçilmiş şəkillər, G: muzey tabloları */
+const U='hastemplate:Unsplash',Q='hastemplate:"Quality image"',F='hastemplate:Assessments',G='hastemplate:Google_Art_Project';
+const mix=(...w)=>w.flatMap(x=>[`${U} ${x}`,`${F} ${x}`,`${Q} ${x}`]);
 const THEMES=[
- {n:"Tüllü qadın",c:["veiled woman painting","woman veil portrait painting","lady shawl portrait painting","dancer veil painting"],s:["woman gold veil","woman flowing fabric","woman silk portrait","veil fantasy woman","woman tulle"]},
- {n:"Qadın və at",c:["woman horse painting","lady horseback painting","horsewoman painting","white horse painting"],s:["woman white horse","fantasy woman horse","girl horse dress","white horse portrait"]},
- {n:"Qara-ağ zərif",c:["woman portrait photograph black white","ballet dancer photograph","lady portrait drawing"],s:["elegant woman black and white","ballerina black white","woman portrait monochrome","dancer silhouette fabric"]},
- {n:"Relyef üz",c:["relief face sculpture","marble bust woman","veiled marble statue","art nouveau relief"],s:["face sculpture","abstract face relief","marble statue woman","plaster sculpture"]},
- {n:"Qızılı",c:["Gustav Klimt painting","gold leaf painting","art nouveau painting woman"],s:["gold abstract art","gold woman art","golden texture luxury","gold marble"]},
- {n:"Fantastik",c:["fairy painting","mythology painting goddess","Waterhouse painting","angel painting"],s:["fantasy woman","fairy tale princess","angel wings woman","goddess fantasy"]},
- {n:"Atlar",c:["horse painting","Arabian horse","horses running painting"],s:["horse portrait","running horses","black horse","horse fantasy"]},
- {n:"Çiçəklər",c:["flower still life painting","roses painting","peonies painting"],s:["flowers dark background","peony","floral art","rose macro"]},
- {n:"Mənzərə",c:["landscape painting","seascape painting","sunset painting"],s:["misty forest","mountain lake","sea sunset","waterfall"]},
- {n:"Abstrakt",c:["abstract painting","marbled paper","Kandinsky painting"],s:["abstract painting","fluid art","marble texture","smoke art"]},
- {n:"Heyvanlar",c:["lion painting","tiger painting","peacock painting"],s:["lion portrait","tiger portrait","peacock","wolf portrait"]},
- {n:"Şərq",c:["orientalist painting","Persian miniature","Islamic calligraphy","carpet pattern"],s:["mosque","islamic pattern","istanbul","arabic calligraphy"]}
+ {n:"Hamısı",c:[U,F,U,G,Q],s:["fantasy woman","canvas art","white horse","gold art"]},
+ {n:"Qadın",c:[`${U} woman`,`${U} girl`,`${F} woman portrait`,`${U} portrait`,`${Q} woman dress`,`${U} fashion`,`${G} portrait lady`,`${Q} woman traditional`],s:["woman gold veil","fantasy woman","elegant woman dress","woman silk portrait","woman black and white portrait"]},
+ {n:"Qadın və at",c:[`${Q} horse rider woman`,`${U} horse`,`${F} horse`,`${Q} horsewoman`,`${Q} horse riding`],s:["woman white horse","fantasy woman horse","girl horse dress"]},
+ {n:"Atlar",c:mix("horse","horses","white horse"),s:["horse portrait","white horse","black horse","running horses"]},
+ {n:"Çiçəklər",c:mix("flower","rose","tulip","peony","orchid","blossom"),s:["flowers dark background","peony","rose macro"]},
+ {n:"Mənzərə",c:mix("mountain","landscape","valley","sunset","fog"),s:["mountain lake","misty mountains","sunset landscape"]},
+ {n:"Dəniz",c:mix("sea","beach waves","ocean","lighthouse","coast"),s:["sea sunset","ocean waves","lighthouse"]},
+ {n:"Meşə",c:mix("forest","autumn trees","waterfall","path forest"),s:["misty forest","autumn forest","waterfall"]},
+ {n:"Heyvanlar",c:mix("lion","tiger","wolf","deer","cat","elephant","leopard"),s:["lion portrait","tiger portrait","wolf"]},
+ {n:"Quşlar",c:mix("peacock","owl","eagle","flamingo","swan","parrot"),s:["peacock","eagle","flamingo"]},
+ {n:"Şəhər",c:mix("city night","skyline","street","bridge","Paris","New York"),s:["city night","paris street","skyline"]},
+ {n:"Gecə səması",c:mix("milky way","stars night sky","aurora","moon"),s:["milky way","aurora","full moon"]},
+ {n:"Məscid və Şərq",c:[`${F} mosque`,`${Q} mosque`,`${Q} mosque interior`,`${Q} Istanbul`,`${U} mosque`,`${Q} islamic architecture`],s:["mosque","istanbul","islamic pattern"]},
+ {n:"Memarlıq",c:mix("architecture","staircase","cathedral interior","palace"),s:["architecture","spiral staircase","palace"]},
+ {n:"Muzey tabloları",c:[`${G} landscape`,`${G} flowers`,`${G} portrait`,`${G} horse`,`${G} sea`,`${G} still life`,G],s:["oil painting","classic painting"]}
 ];
+/* 18+ filtri: ad, təsvir və kateqoriyalar yoxlanır */
+const NEG="nude naked nudity erotic topless lingerie bikini underwear breast breasts sex sexual nackt nudo desnudo nus".split(" ").map(w=>"-"+w).join(" ");
+const BAD=/\b(nud(e|es|ity|ism|ist|o|a|i)|naked|bare[- ]?(breast|chest)\w*|topless|bottomless|shirtless|undress\w*|unclothed|erotic\w*|erotik\w*|porn\w*|sex|sexy|sexual\w*|nsfw|fetish\w*|bdsm|bondage|lingerie|underwear|panties|thong|bras?|bikinis?|swimsuits?|swimwear|monokini|boudoir|pin-?up|playboy|stripper|striptease|burlesque|prostitut\w*|brothel|breast\w*|boobs?|nipples?|buttocks?|bottoms|cleavage|genital\w*|penis\w*|phall\w*|vulva\w*|vagina\w*|pubic|intercourse|masturbat\w*|orgasm\w*|nackt\w*|aktfoto\w*|desnud\w*|venus|aphrodite|nymphs?|nymphe\w*|bathers?|bathing|baigneuse\w*|odalisque\w*|leda|dana[eë]|susanna|bathsheba|lucretia|andromeda|galatea|adam and eve|three graces|bacchus|bacchant\w*|satyrs?|cupid|amor|rape|harem|corpses?|autopsy|gore|wounds?|surgery|crucifi\w*|martyr\w*|execution|beheading)\b/i;
+const safe=t=>!BAD.test((t||"").replace(/_/g," "));
 const DICT={"qadin":"woman","qadın":"woman","kadın":"woman","kadin":"woman","qız":"girl","qiz":"girl","kız":"girl","at":"horse","atlar":"horses","ağ":"white","ag":"white","beyaz":"white","qara":"black","siyah":"black","qızılı":"gold","qizili":"gold","qızıl":"gold","altın":"gold","gümüş":"silver","gümüşü":"silver","tül":"veil","tüllü":"veil","tullu":"veil","ipək":"silk","ipek":"silk","çiçək":"flower","çiçəklər":"flowers","cicek":"flower","çiçek":"flower","gül":"rose","qızılgül":"rose","dəniz":"sea","deniz":"sea","dağ":"mountain","dağlar":"mountains","meşə":"forest","orman":"forest","günbatımı":"sunset","gün batımı":"sunset","səma":"sky","gecə":"night","gece":"night","ay":"moon","ulduz":"star","yıldız":"star","mələk":"angel","melek":"angel","qanad":"wings","üz":"face","yüz":"face","heykəl":"sculpture","heykel":"sculpture","relyef":"relief","mərmər":"marble","mermer":"marble","abstrakt":"abstract","soyut":"abstract","şir":"lion","aslan":"lion","pələng":"tiger","kaplan":"tiger","qurd":"wolf","kurt":"wolf","pişik":"cat","kedi":"cat","quş":"bird","kuş":"bird","tovuz":"peacock","tovuzquşu":"peacock","kəpənək":"butterfly","kelebek":"butterfly","rəqs":"dance","balerina":"ballerina","paltar":"dress","elbise":"dress","rəsm":"painting","tablo":"painting","mənzərə":"landscape","manzara":"landscape","məscid":"mosque","cami":"mosque","şəhər":"city","şehir":"city","ağac":"tree","ağaç":"tree","qış":"winter","yaz":"spring","payız":"autumn","göl":"lake","şəlalə":"waterfall","kraliça":"queen","şahzadə":"princess","prenses":"princess","və":"","ve":"","ilə":"","bir":"","mavi":"blue","göy":"blue","qırmızı":"red","kırmızı":"red","yaşıl":"green","yeşil":"green","portret":"portrait","portre":"portrait"};
 function toEn(q){return q.toLocaleLowerCase("tr").replace(/[.,;:!?]/g," ").split(/\s+/).map(w=>w in DICT?DICT[w]:w).filter(Boolean).join(" ")}
 
-const S={tab:"find",theme:0,text:"",gen:0,queue:[],seen:new Set(),busy:false,done:false,errs:[],style:-1,pal:-1,cur:null};
-let favs=store.get("favs",[]);
+const S={tab:"find",theme:0,text:"",gen:0,queue:[],seen:new Set(),busy:false,done:false,errs:[],cur:null};
+let favs=store.get("favs",[]).filter(x=>!x.gen);
 
 /* ---------- mənbələr ---------- */
 const plain=h=>new DOMParser().parseFromString(h||"","text/html").body.textContent.trim().replace(/\s+/g," ");
@@ -165,10 +170,11 @@ const SRC={
   const dim=o==="v"?`filew:>${n} fileh:>${l-1}`:o==="h"?`filew:>${l-1} fileh:>${n}`:`filew:>${n} fileh:>${n}`;
   const u=new URL("https://commons.wikimedia.org/w/api.php");
   u.search=new URLSearchParams({action:"query",format:"json",formatversion:"2",origin:"*",generator:"search",gsrnamespace:"6",gsrlimit:"40",gsroffset:String(page*40),
-    gsrsearch:`${q} -nude -naked -nudity -amphora -vase -krater -pottery filetype:bitmap ${dim}`,prop:"imageinfo",iiprop:"url|size|mime|extmetadata",iiurlwidth:"500",iiextmetadatafilter:"LicenseShortName|Artist"});
+    gsrsort:/^hastemplate:\S+( image")?$/.test(q)?"random":"relevance",gsrsearch:`${q} ${NEG} filetype:bitmap ${dim}`,prop:"imageinfo",iiprop:"url|size|mime|extmetadata",iiurlwidth:"500",iiextmetadatafilter:"LicenseShortName|Artist|ObjectName|ImageDescription|Categories|Restrictions"});
   const j=await getJ(u);if(j.error)throw new Error(j.error.info);
   const pages=(j.query?.pages||[]).sort((a,b)=>a.index-b.index);
-  return{more:!!j.continue,items:pages.map(p=>{const i=p.imageinfo?.[0];if(!i||!/jpeg|png|webp/.test(i.mime))return null;
+  return{more:!!j.continue&&page<240,items:pages.map(p=>{const i=p.imageinfo?.[0];const m=i?.extmetadata||{};
+    if(!i||!/jpeg|png|webp/.test(i.mime)||!safe([p.title,m.ObjectName?.value,plain(m.ImageDescription?.value),m.Categories?.value].join(" ")))return null;
     return{id:"c"+p.pageid,src:"Wikimedia",title:p.title.replace(/^File:|\.\w+$/g,"").replace(/_/g," "),w:i.width,h:i.height,thumb:i.thumburl||i.url,big:(i.thumburl||i.url).replace(/\/500px-/,"/1280px-"),full:i.url,page:i.descriptionurl,by:plain(i.extmetadata?.Artist?.value).slice(0,90),lic:plain(i.extmetadata?.LicenseShortName?.value)}}).filter(Boolean)};
  },
  async pixabay(q,page){
@@ -176,13 +182,13 @@ const SRC={
   const p={key:store.get("pix",""),q:q.slice(0,100),image_type:"all",safesearch:"true",per_page:"40",page:String(page+1),min_width:String(o==="h"?l:n),min_height:String(o==="v"?l:n)};
   if(o!=="a")p.orientation=o==="v"?"vertical":"horizontal";
   const j=await getJ("https://pixabay.com/api/?"+new URLSearchParams(p));
-  return{more:(page+1)*40<j.totalHits,items:j.hits.map(i=>({id:"p"+i.id,src:"Pixabay",title:i.tags,w:i.imageWidth,h:i.imageHeight,thumb:i.webformatURL,big:i.largeImageURL,full:i.imageURL||"",page:i.pageURL,by:i.user,lic:"Pixabay lisenziyası"}))};
+  return{more:(page+1)*40<j.totalHits,items:j.hits.filter(i=>safe(i.tags)).map(i=>({id:"p"+i.id,src:"Pixabay",title:i.tags,w:i.imageWidth,h:i.imageHeight,thumb:i.webformatURL,big:i.largeImageURL,full:i.imageURL||"",page:i.pageURL,by:i.user,lic:"Pixabay lisenziyası"}))};
  },
  async pexels(q,page){
   const o=$("ori").value,p={query:q,size:"large",per_page:"40",page:String(page+1)};
   if(o!=="a")p.orientation=o==="v"?"portrait":"landscape";
   const j=await getJ("https://api.pexels.com/v1/search?"+new URLSearchParams(p),{headers:{Authorization:store.get("pex","")}});
-  return{more:!!j.next_page,items:j.photos.map(i=>({id:"x"+i.id,src:"Pexels",title:i.alt||"Pexels fotosu",w:i.width,h:i.height,thumb:i.src.large,big:i.src.large2x,full:i.src.original,page:i.url,by:i.photographer,lic:"Pexels lisenziyası"}))};
+  return{more:!!j.next_page,items:j.photos.filter(i=>safe(i.alt)).map(i=>({id:"x"+i.id,src:"Pexels",title:i.alt||"Pexels fotosu",w:i.width,h:i.height,thumb:i.src.large,big:i.src.large2x,full:i.src.original,page:i.url,by:i.photographer,lic:"Pexels lisenziyası"}))};
  }};
 function jobs(q,stock){const a=[];
   if(store.get("pix",""))a.push({s:"pixabay",q:stock||q,p:0});
@@ -190,6 +196,7 @@ function jobs(q,stock){const a=[];
   a.push({s:"commons",q,p:0});return a}
 function themeJobs(t){const a=[],n=Math.max(t.c.length,t.s.length);
   for(let i=0;i<n;i++){if(t.s[i])a.push(...jobs("",t.s[i]).filter(j=>j.s!=="commons"));if(t.c[i])a.push({s:"commons",q:t.c[i],p:0})}return a}
+const textJobs=q=>[...jobs(`${U} ${q}`,q),{s:"commons",q:`${F} ${q}`,p:0},{s:"commons",q:`${Q} ${q}`,p:0},{s:"commons",q:`${G} ${q}`,p:0},{s:"commons",q:`${q} photograph`,p:0},...(q.includes(" ")?q.split(" ").flatMap(w=>[{s:"commons",q:`${U} ${w}`,p:0},{s:"commons",q:`${F} ${w}`,p:0}]):[])];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[a[i],a[k]]=[a[k],a[i]]}return a};
 
 /* ---------- divar ---------- */
@@ -200,36 +207,42 @@ function add(it){
   const c=cols.reduce((a,b)=>b.hh<a.hh?b:a);c.hh+=it.h/it.w+.22;
   const d=document.createElement("div");d.className="pic";
   const b=document.createElement("button");b.className="open";b.style.aspectRatio=it.w+"/"+it.h;b.setAttribute("aria-label",it.title);
-  const im=new Image;im.loading="lazy";im.alt=it.title;im.src=it.thumb;im.onerror=()=>{if(!it.gen)d.remove()};b.append(im);b.onclick=()=>show(it);
+  const im=new Image;im.loading="lazy";im.alt=it.title;im.src=it.thumb;im.onerror=()=>{d.remove()};b.append(im);b.onclick=()=>show(it);
   const m=document.createElement("div");m.className="meta";const s=document.createElement("span");
-  s.textContent=it.gen?it.title:`${it.w}×${it.h} · ${it.src}`;
-  const f=document.createElement("button");f.className="fav";f.dataset.id=it.id;f.onclick=()=>toggleFav(it);const dl=document.createElement(it.gen||it.full?"button":"a");dl.className="get";dl.textContent="Yüklə";dl.setAttribute("aria-label","Yüklə: "+it.title);
-  if(it.gen||it.full)dl.onclick=()=>{show(it);$("dl").click()};else{dl.href=it.page;dl.target="_blank";dl.rel="noopener"}
+  s.textContent=`${it.w}×${it.h} · ${it.src}`;
+  const f=document.createElement("button");f.className="fav";f.dataset.id=it.id;f.onclick=()=>toggleFav(it);const dl=document.createElement(it.full?"button":"a");dl.className="get";dl.textContent="Yüklə";dl.setAttribute("aria-label","Yüklə: "+it.title);
+  if(it.full)dl.onclick=()=>{show(it);$("dl").click()};else{dl.href=it.page;dl.target="_blank";dl.rel="noopener"}
   const act=document.createElement("span");act.className="act";act.append(dl,f);m.append(s,act);d.append(b,m);c.append(d);paintFav(f)}
 function paintFav(f){const on=favs.some(x=>x.id===f.dataset.id);f.setAttribute("aria-pressed",on);f.textContent=on?"♥":"♡";f.setAttribute("aria-label",on?"Seçdiklərimdən çıxar":"Seçdiklərimə əlavə et")}
-function toggleFav(it){const i=favs.findIndex(x=>x.id===it.id);if(i>=0)favs.splice(i,1);else{const c={...it};if(c.gen)delete c.thumb;favs.unshift(c)}
+function toggleFav(it){const i=favs.findIndex(x=>x.id===it.id);if(i>=0)favs.splice(i,1);else favs.unshift(it);
   store.set("favs",favs);document.querySelectorAll(".fav").forEach(paintFav);favCount();if(S.cur)dfavText();if(S.tab==="fav")reset()}
 function favCount(){$("favn").textContent=favs.length?`(${favs.length})`:""}
 
 function reset(){
   S.gen++;S.seen.clear();S.errs=[];S.done=false;S.busy=false;S.queue=[];layout();$("status").textContent="";
-  $("findbar").hidden=S.tab!=="find";$("makebar").hidden=S.tab!=="make";$("bar").hidden=S.tab==="fav";tip();
+  $("findbar").hidden=S.tab!=="find";$("bar").hidden=S.tab==="fav";tip();
   if(S.tab==="find"){
-    if(S.text){const q=toEn(S.text);S.queue=jobs(q);if(q.split(" ").length>1)S.queue.push({s:"commons",q:q.split(" ").slice(0,2).join(" "),p:0})}
+    if(S.text){S.queue=textJobs(toEn(S.text));if(!safe(S.text)||!safe(toEn(S.text))){S.done=true;$("status").textContent="18+ axtarışlar bağlıdır.";return}}
     else S.queue=themeJobs(THEMES[S.theme]);
+    count();
   }
-  if(S.tab==="fav"){S.done=true;const g=S.gen;(async()=>{for(const f of favs){if(g!==S.gen)return;add(f.gen?{...f,thumb:await thumb(f)}:f)}})();
+  if(S.tab==="fav"){S.done=true;const g=S.gen;(async()=>{for(const f of favs){if(g!==S.gen)return;add(f)}})();
     if(!favs.length)$("status").textContent="Hələ heç nə seçməmisən. Bəyəndiyin şəklin altındakı ♡ işarəsinə bas.";return}
   more()}
+const hidden=new Set(store.get("hide",[]));
+async function count(){const el=$("count"),g=S.gen;el.textContent="";if(S.tab!=="find")return;
+  const qs=[...new Set(S.queue.filter(j=>j.s==="commons").map(j=>j.q))],[l,m]=minSide(),o=$("ori").value,n=Math.round(m*.85)-1;
+  const dim=o==="v"?`filew:>${n} fileh:>${l-1}`:o==="h"?`filew:>${l-1} fileh:>${n}`:`filew:>${n} fileh:>${n}`;let sum=0;
+  for(const q of qs.slice(0,6)){try{const j=await getJ("https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",format:"json",origin:"*",list:"search",srnamespace:"6",srlimit:"1",srinfo:"totalhits",srsearch:`${q} ${NEG} filetype:bitmap ${dim}`}));sum+=j.query?.searchinfo?.totalhits||0}catch{}if(g!==S.gen)return}
+  if(sum)el.textContent=`Bu bölmədə təxminən ${sum.toLocaleString("az")} şəkil var. Bitəndə digər mövzular davam edir.`}
 function tip(){const t=$("tip"),need=S.tab==="find"&&!store.get("pix","");t.hidden=!need;if(!need)return;
-  t.replaceChildren("İndi Wikimedia-dakı muzey tabloları və fotolar göstərilir. Müasir fantastik qadın, at və qızılı rəsmlər üçün ");
+  t.replaceChildren("Göndərdiyin nümunələr kimi fantastik qadın, at və qızılı rəsmlər Pixabay-dadır. Onları da görmək üçün ");
   const b=document.createElement("button");b.textContent="pulsuz Pixabay açarı əlavə et";b.onclick=openKeys;t.append(b,".")}
 const near=()=>$("status").getBoundingClientRect().top<innerHeight+1100;
 async function more(){
   if(S.busy||S.done)return;S.busy=true;const g=S.gen;
   try{
-   if(S.tab==="make"){await makeMore(g)}
-   else{
+   {
     let empty=0;
     while(g===S.gen&&near()){
       if(!S.queue.length){ // mövzu bitdi: başqa mövzularla davam et
@@ -241,7 +254,7 @@ async function more(){
       let n=0;const lists=[];
       rs.forEach((r,i)=>{if(r.status==="rejected"){S.errs.push({s:batch[i].s,e:r.reason});return}
         if(r.value.more)S.queue.push({...batch[i],p:batch[i].p+1});
-        lists.push(r.value.items.filter(x=>good(x.w,x.h)&&!S.seen.has(x.id)))});
+        lists.push(r.value.items.filter(x=>good(x.w,x.h)&&!S.seen.has(x.id)&&!hidden.has(x.id)))});
       for(let k=0;lists.some(l=>k<l.length);k++)for(const l of lists)if(l[k]&&!S.seen.has(l[k].id)){S.seen.add(l[k].id);add(l[k]);n++}
       empty=n?0:empty+1;if(rs.every(r=>r.status==="rejected")||empty>5)break;
       await new Promise(r=>setTimeout(r,250));
@@ -257,148 +270,28 @@ function finish(){const st=$("status");st.replaceChildren();if(!near())return;
   const b=document.createElement("button");b.className="btn alt";b.textContent="Davam et";b.onclick=()=>{S.errs=[];more()};st.append(b)}
 addEventListener("scroll",()=>{if(near())more()},{passive:true});
 
-/* ---------- sonsuz abstrakt (WebGL) ---------- */
-const STY=["Tül","Relyef","İpək","Mərmər","Mürəkkəb"];
-const PAL=[["Qızıl və qara",[.035,.035,.04],[.80,.58,.16],[1,.95,.80]],["Bej və gülgün",[.45,.35,.30],[.76,.62,.54],[1,.93,.80]],["Gümüş",[.10,.11,.12],[.60,.61,.62],[.97,.97,.95]],["Zümrüd",[.01,.09,.075],[.05,.38,.29],[.93,.79,.47]],["Gecə mavisi",[.015,.03,.10],[.13,.29,.54],[.95,.83,.58]],["Bordo",[.09,.012,.025],[.50,.08,.13],[.98,.78,.60]],["Buz",[.30,.42,.53],[.68,.78,.86],[1,1,1]],["Bənövşə",[.07,.03,.12],[.43,.26,.55],[.98,.82,.82]]];
-const FS=`precision highp float;
-uniform vec2 full,off;uniform float seed,sty;uniform vec3 A,B,C;
-float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
-float sm(vec2 p){return ns(p)*.65+ns(p*2.03+11.)*.35;}
-float r(float n){return h1(vec2(n*7.13+seed,n*3.7+seed*.37));}
-vec2 rot(vec2 p,float a){return mat2(cos(a),-sin(a),sin(a),cos(a))*p;}
-vec3 dust(vec2 p,vec3 c){vec3 s=vec3(0);for(int k=0;k<3;k++){float z=22.+float(k)*26.;vec2 g=p*z+r(float(k)+60.)*50.,i=floor(g),f=fract(g)-.5;
- float q=h1(i+float(k)*17.);if(q>.80){vec2 o=(vec2(h1(i+3.1),h1(i+9.7))-.5)*.6;float d=length(f-o),R=.03+.09*h1(i+5.);float m=smoothstep(.42,.62,sm(p*1.7+seed));
- s+=c*(smoothstep(R,R*.35,d)+.22*exp(-d*d*60.))*m*(q-.8)*4.;}}return s;}
-vec3 tulle(vec2 p,float asp){
- vec3 c=mix(A*.45,A*1.5+.07,smoothstep(-.2,1.2,p.x*.6+p.y*.35+.3*fb(p*1.1+seed)));
- float hz=step(1.01,asp);if(hz>.5)p=p.yx;float sp=min(asp,1.);if(hz>.5)sp=1.;
- for(int i=0;i<6;i++){float n=float(i);
-  vec2 q=rot(p,(r(n+2.)-.5)*.5);
-  float y=q.y;
-  float cen=(r(n+12.)-.5)*sp*.9+sp*(.10+.16*r(n+22.))*sin(y*(2.+3.*r(n+32.))+r(n+42.)*6.28)+(sm(vec2(y*2.2,n*7.+seed))-.5)*sp*.3;
-  float tw=y*(2.5+3.5*r(n+52.))+r(n+62.)*6.28;
-  float wid=sp*(.18+.28*r(n+72.))*sqrt(.05+.95*sin(tw)*sin(tw));
-  float d=(q.x-cen)/wid;
-  if(abs(d)<1.25){
-   float dd=asin(clamp(d,-1.,1.))/1.5708;
-   float body=smoothstep(1.,.985,abs(d));
-   float wob=(sm(vec2(dd*3.+n*9.,y*3.+seed))-.5)*.5;
-   float N=26.+30.*r(n+82.),k=(dd+wob)*N,id=floor(k),fr=abs(fract(k)-.5);
-   float px=N/(wid*full.y)*1.1;
-   float th=smoothstep(.13+px,.13-min(px,.12),fr)*(.25+.75*h1(vec2(id,n+seed)));
-   float fold=.5+.5*sin((dd+wob)*(7.+7.*r(n+92.))+y*3.);
-   float sh=pow(fold,3.);
-   vec3 col=mix(B,C,sh);
-   c=mix(c,c*.50+B*.03,body*(.35+.4*(1.-fold)));
-   c+=body*(col*(.05+.30*sh)+col*th*(.10+.42*sh));
-   c+=C*smoothstep(.0022,.0004,abs(abs(q.x-cen)-wid))*.40;
-   c+=B*exp(-max(abs(d)-1.,0.)*wid*60.)*(1.-body)*.10;
-  }
- }
- c+=dust(p,mix(B,C,.6));
- return 1.-exp(-c*1.25);}
-vec3 relief(vec2 p,float asp){
- vec3 c=mix(A,B,.55);float vert=step(asp,1.01);vec2 q=vert>.5?p:p.yx;float span=vert>.5?asp:1.;
- float lit=1.;
- for(int i=0;i<11;i++){float n=float(i);
-  float y=q.y,f1=2.+2.6*r(n+3.),f2=5.+3.*r(n+13.),p1=r(n+23.)*6.28,p2=r(n+33.)*6.28;
-  float a1=(.10+.13*r(n+43.))*span*1.3,a2=.028*span*1.3;
-  float x=((n+.5)/11.-.5)*span*1.25+a1*sin(y*f1+p1)+a2*sin(y*f2+p2);
-  float dx=a1*f1*cos(y*f1+p1)+a2*f2*cos(y*f2+p2);
-  float d=(q.x-x)/sqrt(1.+dx*dx);
-  float led=step(.62,r(n+53.));
-  vec3 lc=mix(mix(A,B,.35+.65*r(n+63.)),B*1.08,.35);
-  float below=step(d,0.);
-  c*=1.-below*(.62*exp(d*26.)+.25*exp(d*7.))*(1.-led*.75);
-  c+=below*led*C*(.95*exp(d*42.)+.30*exp(d*9.));
-  vec3 s=lc*(.80+.30*smoothstep(0.,.32,d)+.10*sin(d*9.+n));
-  s+=C*.55*exp(-pow((d-.0035)*420.,2.));s*=1.-.22*exp(-pow((d-.012)*160.,2.));
-  s+=led*C*.35*exp(-d*70.);
-  c=mix(c,s,smoothstep(-.0007,.0007,d));
- }
- float t=fb(p*26.+seed)-fb(p*26.+seed+vec2(.12,.12));c*=1.+t*.35;
- c*=1.+(fb(p*3.+seed)-.5)*.16;return c;}
-float hsilk(vec2 p){vec2 q=rot(p,r(2.)*3.14);vec2 w=vec2(sm(q*1.3+seed),sm(q*1.3+seed+31.));vec2 v=vec2(sm(q*1.5+w*2.6),sm(q*1.5+w*2.6+17.));
- float a=sin((q.x+v.x*1.3)*7.+v.y*5.);return a*.5+.22*sin((q.x*.6+q.y+v.y*1.6)*15.+a*1.6)+.35*v.x;}
-vec3 silk(vec2 p){float e=.0025,h=hsilk(p);vec3 n=normalize(vec3(-(hsilk(p+vec2(e,0))-h)/e*.13,-(hsilk(p+vec2(0,e))-h)/e*.13,1.));
- vec3 l=normalize(vec3(-.5,.6,.75));float d=max(dot(n,l),0.),s=pow(max(dot(n,normalize(l+vec3(0,0,1))),0.),26.);
- float an=pow(max(1.-abs(dot(n,normalize(vec3(.8,.3,.1)))),0.),3.);
- vec3 c=mix(A*.55,B,d*d*1.05)+C*s*.55+B*an*.16;c*=.72+.4*smoothstep(-.8,.8,h);
- return c*(1.+(h1(floor(rot(p,.785)*1300.))-.5)*.05);}
-vec3 marble(vec2 p){vec2 q=rot(p,.5+r(4.))*1.5;vec2 w=vec2(fb(q+seed),fb(q+seed+19.));vec2 v=vec2(fb(q*1.2+w*2.8),fb(q*1.2+w*2.8+8.));
- float m=fb(q+v*2.4);vec3 c=mix(A,B,smoothstep(.25,.75,m));c=mix(c,A*.5,smoothstep(.5,.8,v.x)*.6);
- float k=abs(fb(q*1.1+v*1.7+50.)-.5),k2=abs(fb(q*2.3+w*1.9+90.)-.5);
- float g=fb(p*30.+seed);
- c=mix(c,mix(B,C,.35)*1.1,smoothstep(.05,.0,k2)*.28);
- float vein=smoothstep(.017*(.4+1.3*sm(q*3.)),.0,k);
- vec3 gold=mix(vec3(.55,.36,.10),vec3(1.,.86,.52),smoothstep(.3,.72,g+.18*sin(k*300.)));
- c*=1.-.35*smoothstep(.05,.0,k);c=mix(c,gold,vein);
- return c;}
-vec3 ink(vec2 p){vec2 q=p*1.15+seed*.01;vec2 w=vec2(sm(q*1.4+seed),sm(q*1.4+seed+23.))*1.5;vec2 v=vec2(sm(q*1.7+w*1.9+3.),sm(q*1.7+w*1.9+13.));
- float m=sm(q*1.1+v*2.3+seed)*7.;float b=floor(m),f=fract(m);float t=h1(vec2(b,seed));
- vec3 c=mix(mix(A,B,t),mix(B,C,.75),pow(f,2.2)*.75);
- c*=.80+.35*fb(q*5.+v*3.);
- float e=min(f,1.-f);float g=fb(p*34.);
- c=mix(c,mix(vec3(.5,.33,.10),vec3(1.,.88,.58),smoothstep(.32,.7,g)),smoothstep(.05,.015,e)*step(.35,h1(vec2(floor(m+.5),seed+4.))));
- return c+dust(p,vec3(1.,.85,.5))*.45;}
-void main(){vec2 u=(gl_FragCoord.xy+off)/full;float asp=full.x/full.y;vec2 p=(u-.5)*vec2(asp,1.);if(asp<1.)p*=1.;
- vec3 c=sty<.5?tulle(p,asp):sty<1.5?relief(p,asp):sty<2.5?silk(p):sty<3.5?marble(p):ink(p);
- c*=1.-.20*dot((u-.5)*1.5,(u-.5)*1.5);
- c+=(h1(gl_FragCoord.xy+off)-.5)*.014;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
-let GL=null,glc=null,U={};
-function initGL(){if(GL&&!GL.isContextLost())return GL;glc=document.createElement("canvas");GL=glc.getContext("webgl",{preserveDrawingBuffer:true,antialias:false,alpha:false});
-  if(!GL)throw new Error("bu brauzerdə WebGL yoxdur");
-  const pr=GL.createProgram();for(const[t,s]of[[GL.VERTEX_SHADER,"attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"],[GL.FRAGMENT_SHADER,FS]]){const h=GL.createShader(t);GL.shaderSource(h,s);GL.compileShader(h);if(!GL.getShaderParameter(h,GL.COMPILE_STATUS))throw new Error(GL.getShaderInfoLog(h));GL.attachShader(pr,h)}
-  GL.linkProgram(pr);if(!GL.getProgramParameter(pr,GL.LINK_STATUS))throw new Error(GL.getProgramInfoLog(pr));GL.useProgram(pr);
-  GL.bindBuffer(GL.ARRAY_BUFFER,GL.createBuffer());GL.bufferData(GL.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),GL.STATIC_DRAW);const a=GL.getAttribLocation(pr,"a");GL.enableVertexAttribArray(a);GL.vertexAttribPointer(a,2,GL.FLOAT,false,0,0);
-  for(const n of["full","off","seed","sty","A","B","C"])U[n]=GL.getUniformLocation(pr,n);return GL}
-const pause=()=>new Promise(r=>setTimeout(r));
-async function render(g,W,H,prog){
-  initGL();const T=512,out=document.createElement("canvas");out.width=W;out.height=H;const x=out.getContext("2d");if(!x)throw new Error("bu ölçü cihaz üçün çox böyükdür");
-  let n=0;const tot=Math.ceil(W/T)*Math.ceil(H/T);
-  for(let ty=0;ty<H;ty+=T)for(let tx=0;tx<W;tx+=T){const w=Math.min(T,W-tx),h=Math.min(T,H-ty);
-    if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h}GL.viewport(0,0,w,h);
-    GL.uniform2f(U.full,W,H);GL.uniform2f(U.off,tx,H-ty-h);GL.uniform1f(U.seed,g.seed);GL.uniform1f(U.sty,g.sty);
-    const p=PAL[g.pal];GL.uniform3fv(U.A,p[1]);GL.uniform3fv(U.B,p[2]);GL.uniform3fv(U.C,p[3]);
-    GL.drawArrays(GL.TRIANGLES,0,3);x.drawImage(glc,tx,ty);n++;if(prog){prog(n/tot);await pause()}}
-  return out}
-const blob=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("bu ölçü cihaz üçün çox böyükdür")),"image/jpeg",q));
-function sizeOf(ratio,long){const e=n=>Math.round(n/2)*2;return ratio<=1?[e(long*Math.max(ratio,.5)),long]:[long,e(long/ratio)]}
-async function thumb(it,long=720){const[w,h]=sizeOf(it.gen.ratio,long);return URL.createObjectURL(await blob(await render(it.gen,w,h),.9))}
-const urls=[];
-async function makeMore(g){
-  while(g===S.gen&&near()){$("status").textContent="Tablolar çəkilir…";
-    const sty=S.style<0?Math.random()*STY.length|0:S.style,pal=S.pal<0?Math.random()*PAL.length|0:S.pal,seed=1+Math.random()*900|0,ratio=+$("ratio").value;
-    const[w,h]=sizeOf(ratio,3840);const it={id:`g${sty}-${pal}-${seed}-${ratio}`,gen:{sty,pal,seed,ratio},title:`${STY[sty]}, ${PAL[pal][0].toLocaleLowerCase("az")}`,w,h};
-    if(S.seen.has(it.id)&&S.seen.size<800)continue;S.seen.add(it.id);it.thumb=await thumb(it);if(g!==S.gen)return;add(it);await pause()}
-  if(g===S.gen)$("status").textContent=""}
-
 /* ---------- baxış ---------- */
 const CM=[[30,60],[40,60],[50,70],[50,100],[60,80],[60,90],[60,120],[70,100],[70,140],[80,80],[100,150]];
 $("cm").innerHTML=CM.map(([a,b])=>`<option value="${a},${b}">${a} × ${b} sm</option>`).join("");$("cm").value="50,100";
-function dims(){const it=S.cur;return it.gen?sizeOf(it.gen.ratio,+$("out").value):[it.w,it.h]}
+function dims(){return[S.cur.w,S.cur.h]}
 function verdict(){const[w,h]=dims(),[a,b]=$("cm").value.split(",").map(Number),L=Math.max(w,h),s=Math.min(w,h);
   const dpi=Math.round(Math.min(L/b,s/a)*2.54);$("dim").textContent=`${w} × ${h} piksel (${(w*h/1e6).toFixed(1)} MP)`;
   const lost=Math.round((1-Math.min((s/L)/(a/b),(a/b)/(s/L)))*100);
   $("verdict").textContent=`${dpi} DPI: `+(dpi>=150?"əla çap keyfiyyəti":dpi>=100?"kətan üçün yaxşı":dpi>=72?"uzaqdan baxmaq üçün olar":"bu ölçü üçün zəifdir, kiçik kətan seç")+(lost>4?`. Bu ölçüdə şəklin təxminən ${lost}%-i kəsiləcək.`:".")}
-$("cm").onchange=$("out").onchange=verdict;
+$("cm").onchange=verdict;
 function dfavText(){$("dfav").textContent=favs.some(x=>x.id===S.cur.id)?"Seçdiklərimdən çıxar":"Seçdiklərimə əlavə et"}
 function show(it){S.cur=it;$("t").textContent=it.title;$("big").src=it.big||it.thumb;$("big").alt=it.title;$("msg").textContent="";
-  $("outl").hidden=!it.gen;$("src").hidden=!!it.gen;$("dl").hidden=!it.gen&&!it.full;
-  if(!it.gen){$("src").href=it.page;$("src").textContent=it.full?"Mənbədə aç":"Pixabay-da aç və orijinalı yüklə"}
-  $("lic").textContent=it.gen?"Bu tablonu səhifə özü çəkib. Çap edib sata bilərsən.":`${it.by?"Müəllif: "+it.by+". ":""}${it.lic?"Lisenziya: "+it.lic+". ":""}Satış üçün çap etməzdən əvvəl mənbədə lisenziyaya bax.`;
-  verdict();dfavText();$("dlg").showModal();
-  if(it.gen){const c=it;thumb(it,1500).then(u=>{if(S.cur===c)$("big").src=u}).catch(()=>{})}}
+  $("dl").hidden=!it.full;$("src").href=it.page;$("src").textContent=it.full?"Mənbədə aç":"Pixabay-da aç və orijinalı yüklə";
+  $("lic").textContent=`${it.by?"Müəllif: "+it.by+". ":""}${it.lic?"Lisenziya: "+it.lic+". ":""}Satış üçün çap etməzdən əvvəl mənbədə lisenziyaya bax.`;
+  verdict();dfavText();$("dlg").showModal();}
 function save(b,name){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 $("dl").onclick=async()=>{const it=S.cur,b=$("dl"),m=$("msg");b.disabled=true;
-  try{if(it.gen){const[w,h]=dims();const c=await render(it.gen,w,h,p=>m.textContent=`Çəkilir: ${Math.round(p*100)}%`);save(await blob(c,.96),`ketan-${it.id}-${w}x${h}.jpg`)}
-    else{m.textContent="Orijinal yüklənir, böyük faylda bir az çəkə bilər…";const r=await fetch(it.full);if(!r.ok)throw new Error(r.status);const bl=await r.blob();
-      const ext=(bl.type.split("/")[1]||"jpg").replace("jpeg","jpg");save(bl,it.title.replace(/[^\p{L}\p{N}]+/gu,"-").slice(0,60)+`-${it.w}x${it.h}.${ext}`)}
+  try{m.textContent="Orijinal yüklənir, böyük faylda bir az çəkə bilər…";const r=await fetch(it.full);if(!r.ok)throw new Error(r.status);const bl=await r.blob();
+      const ext=(bl.type.split("/")[1]||"jpg").replace("jpeg","jpg");save(bl,it.title.replace(/[^\p{L}\p{N}]+/gu,"-").slice(0,60)+`-${it.w}x${it.h}.${ext}`);
     m.textContent="Fayl yükləndi."}
-  catch(e){m.textContent=it.gen?"Alınmadı: "+e.message+". 4K ölçüsünü yoxla.":"Birbaşa yükləmək olmadı. \"Mənbədə aç\" düyməsi ilə yüklə."}
+  catch(e){m.textContent="Birbaşa yükləmək olmadı. \"Mənbədə aç\" düyməsi ilə yüklə."}
   finally{b.disabled=false}};
+$("hide").onclick=()=>{const id=S.cur.id;hidden.add(id);store.set("hide",[...hidden]);if(favs.some(x=>x.id===id))toggleFav(S.cur);document.querySelectorAll(".fav").forEach(f=>{if(f.dataset.id===id)f.closest(".pic").remove()});$("dlg").close()};
 $("dfav").onclick=()=>toggleFav(S.cur);$("close").onclick=()=>$("dlg").close();
 $("dlg").onclick=e=>{if(e.target===$("dlg"))$("dlg").close()};
 
@@ -409,10 +302,8 @@ $("ksave").onclick=()=>{store.set("pix",$("kpix").value.trim());store.set("pex",
 function chips(box,names,get,set){box.replaceChildren(...names.map(([n,v])=>{const b=document.createElement("button");b.className="chip";b.textContent=n;b.onclick=()=>{set(v);paint()};b.v=v;return b}));
   const paint=()=>[...box.children].forEach(b=>b.setAttribute("aria-pressed",b.v===get()));paint();return paint}
 const pt=chips($("themes"),THEMES.map((t,i)=>[t.n,i]),()=>S.text?-1:S.theme,v=>{S.theme=v;S.text="";$("q").value="";reset()});
-chips($("styles"),[["Hamısı",-1],...STY.map((n,i)=>[n,i])],()=>S.style,v=>{S.style=v;reset()});
-chips($("pals"),[["Bütün rənglər",-1],...PAL.map((p,i)=>[p[0],i])],()=>S.pal,v=>{S.pal=v;reset()});
 $("form").onsubmit=e=>{e.preventDefault();S.text=$("q").value.trim();pt();reset()};
-$("ori").onchange=$("res").onchange=$("ratio").onchange=reset;
+$("ori").onchange=$("res").onchange=reset;
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected",x===b));reset()});
 let lastW=innerWidth;addEventListener("resize",()=>{if(Math.abs(innerWidth-lastW)>120){lastW=innerWidth;reset()}});
 favCount();reset();
